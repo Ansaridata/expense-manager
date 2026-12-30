@@ -276,7 +276,7 @@
     .modal-bg.open { display: flex; }
     @media (min-width: 600px) { .modal-bg { align-items: center; padding: 16px; } }
     .modal {
-      background: var(--surface); width: 100%; max-width: 540px; max-height: 92vh;
+      background: var(--surface); width: 100%; max-width: 540px; max-height: 94vh;
       overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px;
     }
     @media (min-width: 600px) { .modal { border-radius: 16px; } }
@@ -300,17 +300,74 @@
     .type-opt.active-trf { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
 
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .field { margin-bottom: 10px; }
+    .field { margin-bottom: 10px; position: relative; }
     .field.full { grid-column: 1 / -1; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field label {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px;
+    }
     .field input, .field select {
-      width: 100%; height: 39px; padding: 0 10px; border: 1px solid var(--border);
+      width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--border);
       border-radius: 8px; background: var(--surface); font-size: 14px;
     }
     .field input:focus, .field select:focus { outline: none; border-color: var(--primary); }
+
+    /* Amount + Calculator */
+    .amt-row { display: flex; gap: 6px; align-items: center; }
+    .amt-input {
+      font-size: 18px !important; font-weight: 700; letter-spacing: 0.3px;
+    }
+    .calc-toggle-btn {
+      height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); font-size: 16px; font-weight: 700; color: var(--primary);
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .calc-toggle-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .calc-pad {
+      margin-top: 8px; padding: 8px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border);
+    }
+    .calc-preview {
+      font-size: 12px; font-weight: 600; color: var(--muted); text-align: right;
+      min-height: 18px; margin-bottom: 6px; padding: 0 4px;
+    }
+    .calc-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    }
+    .ckey {
+      height: 38px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+      font-size: 15px; font-weight: 700; color: var(--text);
+    }
+    .ckey:active { background: #e2e8f0; }
+    .ckey.op { background: var(--primary-soft); color: var(--primary); border-color: #bae6fd; }
+    .ckey.clr { background: var(--red-soft); color: var(--red); border-color: #fecaca; }
+    .ckey.eq { background: var(--green); color: #fff; border-color: var(--green); grid-column: span 2; }
+
+    /* Payee Auto-Suggest & Auto-Category Badge */
+    .auto-pill {
+      font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px;
+      background: var(--green-soft); color: var(--green);
+    }
+    .payee-suggest {
+      position: absolute; left: 0; right: 0; top: 100%; z-index: 20;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12); max-height: 185px; overflow-y: auto;
+      margin-top: 3px;
+    }
+    .ps-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-bottom: 1px solid #f1f5f9; font-size: 13px; cursor: pointer;
+    }
+    .ps-item:last-child { border-bottom: none; }
+    .ps-item:hover, .ps-item:active { background: #f8fafc; }
+    .ps-cat {
+      font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;
+      background: var(--primary-soft); color: var(--primary); white-space: nowrap;
+    }
+
     .btn-row { display: flex; gap: 8px; margin-top: 10px; }
     .btn {
-      flex: 1; padding: 10px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      flex: 1; padding: 10px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
       text-align: center;
     }
     .btn-primary { background: var(--primary); color: #fff; }
@@ -489,7 +546,7 @@
 
 <button class="fab" id="btnAdd" title="Add Transaction">+</button>
 
-<!-- Add / Edit Transaction Modal -->
+<!-- Add / Edit Transaction Modal (Old App Flow: Date/Time -> Amount+Calc -> Payee -> Auto Category -> Description) -->
 <div class="modal-bg" id="txModal">
   <div class="modal">
     <div class="modal-head">
@@ -506,15 +563,18 @@
     <form id="txForm">
       <input type="hidden" id="txId" />
       <div class="form-grid">
-        <div class="field">
-          <label>Amount *</label>
-          <input type="number" step="0.01" id="txAmount" required placeholder="0.00" inputmode="decimal" />
-        </div>
+        <!-- 1. Sab se upar Date aur Time -->
         <div class="field">
           <label>Date *</label>
           <input type="date" id="txDate" required />
         </div>
         <div class="field">
+          <label>Time</label>
+          <input type="time" id="txTime" />
+        </div>
+
+        <!-- Account(s) -->
+        <div class="field full" id="fromAccountWrap">
           <label id="lblAccount">Account</label>
           <select id="txAccount" required></select>
         </div>
@@ -522,26 +582,71 @@
           <label>To Account</label>
           <select id="txToAccount"></select>
         </div>
+
+        <!-- 2. Amount aur Calculator -->
+        <div class="field full">
+          <label>Amount * <span style="font-weight:400; font-size:11px;">(e.g. 120+45)</span></label>
+          <div class="amt-row">
+            <input type="text" id="txAmount" class="amt-input" required placeholder="0.00" inputmode="decimal" autocomplete="off" />
+            <button type="button" class="calc-toggle-btn" id="btnToggleCalc" title="Calculator">🧮</button>
+          </div>
+          <div class="calc-pad" id="calcPad" style="display:none;">
+            <div class="calc-preview" id="calcPreview"></div>
+            <div class="calc-grid">
+              <button type="button" class="ckey clr" data-ckey="C">C</button>
+              <button type="button" class="ckey" data-ckey="BS">⌫</button>
+              <button type="button" class="ckey op" data-ckey="/">÷</button>
+              <button type="button" class="ckey op" data-ckey="*">×</button>
+
+              <button type="button" class="ckey" data-ckey="7">7</button>
+              <button type="button" class="ckey" data-ckey="8">8</button>
+              <button type="button" class="ckey" data-ckey="9">9</button>
+              <button type="button" class="ckey op" data-ckey="-">−</button>
+
+              <button type="button" class="ckey" data-ckey="4">4</button>
+              <button type="button" class="ckey" data-ckey="5">5</button>
+              <button type="button" class="ckey" data-ckey="6">6</button>
+              <button type="button" class="ckey op" data-ckey="+">+</button>
+
+              <button type="button" class="ckey" data-ckey="1">1</button>
+              <button type="button" class="ckey" data-ckey="2">2</button>
+              <button type="button" class="ckey" data-ckey="3">3</button>
+              <button type="button" class="ckey" data-ckey=".">.</button>
+
+              <button type="button" class="ckey" data-ckey="0">0</button>
+              <button type="button" class="ckey" data-ckey="00">00</button>
+              <button type="button" class="ckey eq" data-ckey="=">= Done</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Payee / Payer (with Auto-Category) -->
+        <div class="field full" id="payeeWrap">
+          <label>Payee / Payer</label>
+          <input type="text" id="txPayee" placeholder="Shop, person, or item (auto-selects category)" autocomplete="off" />
+          <div id="payeeSuggestBox" class="payee-suggest" style="display:none;"></div>
+        </div>
+
+        <!-- 4. Category (Auto) & Subcategory -->
         <div class="field" id="catWrap">
-          <label>Category</label>
+          <label><span>Category</span><span id="catAutoPill" class="auto-pill" style="display:none;">✨ Auto</span></label>
           <select id="txCategory"></select>
         </div>
         <div class="field" id="subcatWrap">
           <label>Subcategory</label>
           <select id="txSubcategory"></select>
         </div>
+
+        <!-- 5. Payment Method & Description -->
         <div class="field">
           <label>Payment Method</label>
           <select id="txPayment"></select>
         </div>
         <div class="field">
-          <label>Payee / Payer</label>
-          <input type="text" id="txPayee" placeholder="Shop / Person" />
-        </div>
-        <div class="field full">
           <label>Description / Note</label>
           <input type="text" id="txDesc" placeholder="Short note" />
         </div>
+
         <div class="field extra-field">
           <label>Status</label>
           <select id="txStatus">
@@ -558,8 +663,9 @@
 
       <div class="btn-row">
         <button type="button" class="btn btn-danger" id="btnDeleteTx" style="display:none; flex:0.6;">Delete</button>
-        <button type="button" class="btn btn-secondary" data-close="txModal">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save</button>
+        <button type="button" class="btn btn-secondary" data-close="txModal" style="flex:0.7;">Cancel</button>
+        <button type="button" class="btn btn-secondary" id="btnSaveAndNew" style="flex:0.9;">Save & New</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;">Save</button>
       </div>
     </form>
   </div>
@@ -599,7 +705,6 @@
           <h4>Categories</h4>
           <div class="seg-mini">
             <button type="button" class="active" data-mcat="expense">Expense</button>
-            <button type="button" class="active" data-mcat="income" style="display:none;"></button>
             <button type="button" data-mcat="income">Income</button>
           </div>
         </div>
@@ -749,7 +854,6 @@
 
 <script>
 (() => {
-  // Register Service Worker for full offline PWA launch
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -807,6 +911,11 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  function nowTimeHM() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
   function parseISODate(iso) {
     const [y, m, d] = (iso || '').split('-').map(Number);
     if (!y || !m || !d) return new Date();
@@ -840,6 +949,8 @@
   let donutType = 'expense';
   let trendMode = 'weekly';
   let manageCatType = 'expense';
+  let manualCatOverride = false;
+  let manualPmOverride = false;
 
   const $ = id => document.getElementById(id);
 
@@ -967,6 +1078,174 @@
         }
       }
     }
+  }
+
+  // Safe Calculator Expression Evaluator (no eval)
+  function evalCalcExpr(expr) {
+    const s = String(expr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
+    if (!s || !/^[0-9+\-*/().]+$/.test(s)) return NaN;
+    const tokens = s.match(/(\d+\.?\d*|\.\d+|[+\-*/()])/g);
+    if (!tokens) return NaN;
+    let pos = 0;
+    function parseExpr() {
+      let val = parseTerm();
+      while (pos < tokens.length && (tokens[pos] === '+' || tokens[pos] === '-')) {
+        const op = tokens[pos++];
+        const right = parseTerm();
+        val = op === '+' ? val + right : val - right;
+      }
+      return val;
+    }
+    function parseTerm() {
+      let val = parseFactor();
+      while (pos < tokens.length && (tokens[pos] === '*' || tokens[pos] === '/')) {
+        const op = tokens[pos++];
+        const right = parseFactor();
+        val = op === '/' ? (right === 0 ? NaN : val / right) : val * right;
+      }
+      return val;
+    }
+    function parseFactor() {
+      if (tokens[pos] === '+') { pos++; return parseFactor(); }
+      if (tokens[pos] === '-') { pos++; return -parseFactor(); }
+      if (tokens[pos] === '(') {
+        pos++;
+        const val = parseExpr();
+        if (tokens[pos] === ')') pos++;
+        return val;
+      }
+      const num = parseFloat(tokens[pos++]);
+      return isNaN(num) ? NaN : num;
+    }
+    const res = parseExpr();
+    if (pos !== tokens.length || !isFinite(res)) return NaN;
+    return Math.round(res * 100) / 100;
+  }
+
+  function updateCalcPreview() {
+    const raw = $('txAmount').value.trim();
+    const prevEl = $('calcPreview');
+    if (!raw || !/[+\-*/]/.test(raw.replace(/^-/, ''))) {
+      prevEl.textContent = '';
+      return;
+    }
+    const val = evalCalcExpr(raw);
+    prevEl.textContent = !isNaN(val) ? `= ${val}` : '';
+  }
+
+  // Payee -> Category Auto-Lookup Engine
+  function buildPayeeIndex() {
+    const byPayee = new Map();
+    const sorted = [...state.transactions].sort((a, b) =>
+      (a.date || '').localeCompare(b.date || '') || (a.updatedAt || 0) - (b.updatedAt || 0)
+    );
+    for (const t of sorted) {
+      if (t.type === 'transfer') continue;
+      const rawPayee = (t.payee || '').trim();
+      if (!rawPayee) continue;
+      const key = rawPayee.toLowerCase();
+      if (!byPayee.has(key)) {
+        byPayee.set(key, { payee: rawPayee, combos: new Map() });
+      }
+      const entry = byPayee.get(key);
+      entry.payee = rawPayee;
+      const comboKey = `${t.type}|${t.category || ''}|${t.subcategory || ''}|${t.paymentMethod || ''}`;
+      const prev = entry.combos.get(comboKey) || {
+        type: t.type,
+        category: t.category || '',
+        subcategory: t.subcategory || '',
+        paymentMethod: t.paymentMethod || '',
+        count: 0,
+        lastTs: 0
+      };
+      prev.count += 1;
+      prev.lastTs = Math.max(prev.lastTs, t.updatedAt || 0);
+      entry.combos.set(comboKey, prev);
+    }
+
+    const result = new Map();
+    for (const [key, entry] of byPayee.entries()) {
+      let best = null;
+      for (const c of entry.combos.values()) {
+        if (!best || c.count > best.count || (c.count === best.count && c.lastTs >= best.lastTs)) {
+          best = c;
+        }
+      }
+      if (best && best.category) {
+        result.set(key, {
+          payee: entry.payee,
+          type: best.type,
+          category: best.category,
+          subcategory: best.subcategory,
+          paymentMethod: best.paymentMethod
+        });
+      }
+    }
+    return result;
+  }
+
+  function applyPayeeMatch(match) {
+    if (!match || activeTxType === 'transfer') return;
+    const catList = activeTxType === 'income' ? state.categories.income : state.categories.expense;
+    if (!manualCatOverride && match.category && catList.includes(match.category)) {
+      $('txCategory').value = match.category;
+      $('txCategory').dataset.prev = match.category;
+      populateSubcategorySelect(match.subcategory || '');
+      $('catAutoPill').style.display = 'inline-block';
+    }
+    if (!manualPmOverride && match.paymentMethod && state.paymentMethods.includes(match.paymentMethod)) {
+      $('txPayment').value = match.paymentMethod;
+      $('txPayment').dataset.prev = match.paymentMethod;
+    }
+  }
+
+  function handlePayeeInput(showDropdown = true) {
+    const q = ($('txPayee').value || '').trim().toLowerCase();
+    const box = $('payeeSuggestBox');
+    if (!q || activeTxType === 'transfer') {
+      box.style.display = 'none';
+      return;
+    }
+
+    const index = buildPayeeIndex();
+    let exact = index.get(q) || null;
+    const matches = [];
+
+    for (const [key, info] of index.entries()) {
+      if (key === q || key.startsWith(q) || key.includes(q)) {
+        matches.push({ key, info, score: key === q ? 0 : key.startsWith(q) ? 1 : 2 });
+      }
+    }
+    matches.sort((a, b) => a.score - b.score || a.info.payee.localeCompare(b.info.payee));
+
+    // Auto-select category on exact match or strong 3+ char match
+    const autoTarget = exact || (q.length >= 3 && matches.length ? matches[0].info : null);
+    if (autoTarget) applyPayeeMatch(autoTarget);
+
+    if (!showDropdown || !matches.length) {
+      box.style.display = 'none';
+      return;
+    }
+
+    box.innerHTML = matches.slice(0, 6).map(m => `
+      <div class="ps-item" data-pkey="${escHtml(m.key)}">
+        <span>${escHtml(m.info.payee)}</span>
+        <span class="ps-cat">${escHtml(m.info.category)}${m.info.subcategory ? ' · ' + escHtml(m.info.subcategory) : ''}</span>
+      </div>
+    `).join('');
+    box.style.display = 'block';
+
+    box.querySelectorAll('.ps-item').forEach(el => {
+      el.addEventListener('mousedown', e => {
+        e.preventDefault();
+        const info = index.get(el.dataset.pkey);
+        if (!info) return;
+        $('txPayee').value = info.payee;
+        manualCatOverride = false;
+        applyPayeeMatch(info);
+        box.style.display = 'none';
+      });
+    });
   }
 
   function normalizeTransfers(txList, deletedIdsObj = null) {
@@ -1236,11 +1515,7 @@
       console.error(err);
       state.pendingSync = true;
       saveLocal(false);
-      if (!navigator.onLine) {
-        setSyncPill('Offline · Pending', 'warn');
-      } else {
-        setSyncPill('Pending · Retry', 'err');
-      }
+      setSyncPill(!navigator.onLine ? 'Offline · Pending' : 'Pending · Retry', !navigator.onLine ? 'warn' : 'err');
     }
   }
 
@@ -1257,7 +1532,6 @@
     syncTimer = setTimeout(() => syncWithGitHub(true, false), 1500);
   }
 
-  // Auto-sync when internet reconnects or app returns to foreground
   window.addEventListener('online', () => {
     refreshConnectionPill();
     if (cfg.token) {
@@ -1265,18 +1539,12 @@
       syncWithGitHub(true, false);
     }
   });
-
-  window.addEventListener('offline', () => {
-    refreshConnectionPill();
-  });
-
+  window.addEventListener('offline', refreshConnectionPill);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && cfg.token && navigator.onLine && state.pendingSync) {
       syncWithGitHub(true, false);
     }
   });
-
-  // Periodic background retry every 25s if offline changes are pending
   setInterval(() => {
     if (cfg.token && navigator.onLine && state.pendingSync && !isSyncing) {
       syncWithGitHub(true, false);
@@ -1450,7 +1718,11 @@
         if (!hay.includes(q)) return false;
       }
       return true;
-    }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
+    }).sort((a, b) =>
+      (b.date || '').localeCompare(a.date || '') ||
+      (b.time || '').localeCompare(a.time || '') ||
+      (b.updatedAt || 0) - (a.updatedAt || 0)
+    );
   }
 
   function populateHeaderSelects() {
@@ -1549,7 +1821,7 @@
         const title = isTrf
           ? `${tx.account || 'Account'} → ${tx.toAccount || 'Account'}`
           : (tx.category || 'Uncategorized');
-        const metaParts = [tx.payee, tx.description, tx.paymentMethod].filter(Boolean);
+        const metaParts = [tx.payee, tx.description, tx.paymentMethod, tx.time].filter(Boolean);
         const showStatus = tx.status && tx.status !== 'Cleared' && tx.status !== 'Uncleared';
 
         html += `
@@ -1868,7 +2140,7 @@
     }).join('') || '<div class="help-text">No accounts yet.</div>';
   }
 
-  // Transaction Form Real <select> Dropdowns (+ Add New...)
+  // Transaction Form Dropdowns (+ Add New...)
   function populateTxSelects(selected = {}) {
     const accOpts = state.accounts.map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('') +
       `<option value="__NEW__">+ Add New Account...</option>`;
@@ -1927,7 +2199,14 @@
     selectEl.addEventListener('change', () => {
       if (selectEl.value !== '__NEW__') {
         selectEl.dataset.prev = selectEl.value;
-        if (selectEl.id === 'txCategory') populateSubcategorySelect('');
+        if (selectEl.id === 'txCategory') {
+          manualCatOverride = true;
+          $('catAutoPill').style.display = 'none';
+          populateSubcategorySelect('');
+        }
+        if (selectEl.id === 'txPayment') {
+          manualPmOverride = true;
+        }
         return;
       }
       const name = prompt(promptLabel);
@@ -1956,6 +2235,8 @@
   wireInlineAddSelect($('txCategory'), 'Nayi Category ka naam likhein:', clean => {
     const t = activeTxType === 'income' ? 'income' : 'expense';
     if (!state.categories[t].includes(clean)) state.categories[t].push(clean);
+    manualCatOverride = true;
+    $('catAutoPill').style.display = 'none';
     populateTxSelects({ account: $('txAccount').value, category: clean, paymentMethod: $('txPayment').value });
   });
 
@@ -1969,6 +2250,7 @@
 
   wireInlineAddSelect($('txPayment'), 'Naya Payment Method likhein:', clean => {
     if (!state.paymentMethods.includes(clean)) state.paymentMethods.push(clean);
+    manualPmOverride = true;
     populateTxSelects({ account: $('txAccount').value, toAccount: $('txToAccount').value, category: $('txCategory').value, subcategory: $('txSubcategory').value, paymentMethod: clean });
   });
 
@@ -1985,17 +2267,26 @@
       }
     });
     const isTrf = type === 'transfer';
+    $('fromAccountWrap').className = isTrf ? 'field' : 'field full';
     $('toAccountWrap').style.display = isTrf ? 'block' : 'none';
+    $('payeeWrap').style.display = isTrf ? 'none' : 'block';
     $('catWrap').style.display = isTrf ? 'none' : 'block';
     $('subcatWrap').style.display = isTrf ? 'none' : 'block';
     $('lblAccount').textContent = isTrf ? 'From Account' : 'Account';
     populateTxSelects(selected);
   }
 
-  function openTxModal(editId = null) {
+  function openTxModal(editId = null, keepDateAndAcc = null) {
     $('txForm').reset();
     $('txId').value = '';
     $('btnDeleteTx').style.display = 'none';
+    $('calcPad').style.display = 'none';
+    $('btnToggleCalc').classList.remove('active');
+    $('calcPreview').textContent = '';
+    $('payeeSuggestBox').style.display = 'none';
+    $('catAutoPill').style.display = 'none';
+    manualCatOverride = false;
+    manualPmOverride = false;
 
     const hideExtra = Boolean(state.prefs?.hideExtraFields);
     document.querySelectorAll('.extra-field').forEach(el => {
@@ -2006,6 +2297,8 @@
       const tx = state.transactions.find(t => t.id === editId);
       if (!tx) return;
       ensureMetaFromTx(tx);
+      manualCatOverride = true;
+      manualPmOverride = true;
       $('txModalTitle').textContent = 'Edit Transaction';
       $('txId').value = tx.id;
       setTxType(tx.type || 'expense', {
@@ -2015,8 +2308,9 @@
         subcategory: tx.subcategory,
         paymentMethod: tx.paymentMethod
       });
-      $('txAmount').value = tx.amount;
       $('txDate').value = tx.date || toISODate(new Date());
+      $('txTime').value = tx.time || nowTimeHM();
+      $('txAmount').value = tx.amount;
       $('txPayee').value = tx.payee || '';
       $('txDesc').value = tx.description || '';
       $('txStatus').value = tx.status === 'Uncleared' ? 'Cleared' : (tx.status || 'Cleared');
@@ -2024,12 +2318,58 @@
       $('btnDeleteTx').style.display = 'block';
     } else {
       $('txModalTitle').textContent = 'Add Transaction';
-      setTxType('expense', {});
-      $('txDate').value = period.mode === 'day' ? period.dayISO : toISODate(new Date());
+      setTxType(keepDateAndAcc?.type || 'expense', {
+        account: keepDateAndAcc?.account
+      });
+      $('txDate').value = keepDateAndAcc?.date || (period.mode === 'day' ? period.dayISO : toISODate(new Date()));
+      $('txTime').value = nowTimeHM();
     }
     openModal('txModal');
     setTimeout(() => $('txAmount').focus(), 100);
   }
+
+  // Calculator Keypad Wiring
+  $('btnToggleCalc').addEventListener('click', () => {
+    const pad = $('calcPad');
+    const isOpen = pad.style.display === 'block';
+    pad.style.display = isOpen ? 'none' : 'block';
+    $('btnToggleCalc').classList.toggle('active', !isOpen);
+    updateCalcPreview();
+  });
+
+  $('txAmount').addEventListener('input', updateCalcPreview);
+
+  document.querySelectorAll('.ckey').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.ckey;
+      const inp = $('txAmount');
+      if (k === 'C') {
+        inp.value = '';
+      } else if (k === 'BS') {
+        inp.value = inp.value.slice(0, -1);
+      } else if (k === '=') {
+        const res = evalCalcExpr(inp.value);
+        if (!isNaN(res)) {
+          inp.value = String(res);
+          $('calcPad').style.display = 'none';
+          $('btnToggleCalc').classList.remove('active');
+        } else {
+          toast('Invalid expression');
+        }
+      } else {
+        inp.value += k;
+      }
+      updateCalcPreview();
+    });
+  });
+
+  // Payee Auto-Category Wiring
+  $('txPayee').addEventListener('input', () => handlePayeeInput(true));
+  $('txPayee').addEventListener('focus', () => handlePayeeInput(true));
+  $('txPayee').addEventListener('blur', () => {
+    setTimeout(() => { $('payeeSuggestBox').style.display = 'none'; }, 160);
+    handlePayeeInput(false);
+  });
 
   // Settings Managers
   function renderAllManagers() {
@@ -2333,20 +2673,25 @@
     return 'DMY';
   }
 
-  function normalizeDate(str, order = 'DMY') {
-    if (!str) return toISODate(new Date());
-    const s = str.trim().split(' ')[0];
+  function normalizeDateAndTime(str, order = 'DMY', explicitTime = '') {
+    let timePart = (explicitTime || '').trim();
+    if (!str) return { date: toISODate(new Date()), time: timePart };
+    const parts = str.trim().split(/\s+/);
+    const s = parts[0];
+    if (!timePart && parts[1] && /^\d{1,2}:\d{2}/.test(parts[1])) {
+      timePart = parts[1].slice(0, 5);
+    }
     let m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
-    if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    if (m) return { date: `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`, time: timePart };
     m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
     if (m) {
       let y = m[3].length === 2 ? '20' + m[3] : m[3];
       let d = order === 'DMY' ? m[1] : m[2];
       let mo = order === 'DMY' ? m[2] : m[1];
-      return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;
+      return { date: `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`, time: timePart };
     }
     const parsed = new Date(str);
-    return !isNaN(parsed) ? toISODate(parsed) : toISODate(new Date());
+    return { date: !isNaN(parsed) ? toISODate(parsed) : toISODate(new Date()), time: timePart };
   }
 
   function txFingerprint(tx) {
@@ -2370,7 +2715,7 @@
       const headers = rows[0].map(h => h.toLowerCase().replace(/\s+/g, ' ').trim());
       const col = (...names) => headers.findIndex(h => names.some(n => h === n || h.includes(n)));
 
-      const iDate = col('date'), iAmt = col('amount', 'value'), iType = col('type'),
+      const iDate = col('date'), iTime = col('time'), iAmt = col('amount', 'value'), iType = col('type'),
             iCat = col('category'), iSub = col('subcategory', 'sub-category', 'sub category'),
             iAcc = col('account'), iPM = col('payment method', 'payment', 'method', 'mode'),
             iPay = col('payee/payer', 'payee', 'payer', 'merchant'),
@@ -2409,10 +2754,12 @@
 
         if (type === 'income' && catLow === 'income' && sub) { cat = sub; sub = ''; }
 
+        const dtObj = normalizeDateAndTime(iDate >= 0 ? r[iDate] : '', dateOrder, iTime >= 0 ? r[iTime] : '');
         rawParsed.push({
           id: 'imp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
           type,
-          date: normalizeDate(iDate >= 0 ? r[iDate] : '', dateOrder),
+          date: dtObj.date,
+          time: dtObj.time,
           amount: Math.abs(rawAmt),
           category: cat || (type === 'income' ? 'Income' : 'Other'),
           subcategory: sub,
@@ -2467,12 +2814,12 @@
   }
 
   function exportCSV() {
-    const header = ['Date','Type','Amount','Category','Subcategory','Account','To Account','Payment Method','Payee/Payer','Description','Status','Tag'];
+    const header = ['Date','Time','Type','Amount','Category','Subcategory','Account','To Account','Payment Method','Payee/Payer','Description','Status','Tag'];
     const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [header.join(',')];
     for (const t of state.transactions) {
       const signedAmt = t.type === 'expense' ? -Math.abs(t.amount) : Math.abs(t.amount);
-      lines.push([t.date, t.type, signedAmt, t.category, t.subcategory, t.account, t.toAccount, t.paymentMethod, t.payee, t.description, t.status, t.tag].map(esc).join(','));
+      lines.push([t.date, t.time || '', t.type, signedAmt, t.category, t.subcategory, t.account, t.toAccount, t.paymentMethod, t.payee, t.description, t.status, t.tag].map(esc).join(','));
     }
     downloadOrShare(`expenses_${toISODate(new Date())}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
     toast('CSV exported');
@@ -2508,7 +2855,6 @@
     render();
   });
 
-  // Main Tabs
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       activeTab = btn.dataset.tab;
@@ -2519,7 +2865,6 @@
     });
   });
 
-  // Chart Toggles
   document.querySelectorAll('[data-donut]').forEach(btn => {
     btn.addEventListener('click', () => {
       donutType = btn.dataset.donut;
@@ -2535,7 +2880,6 @@
     });
   });
 
-  // Settings Sub-Tabs
   document.querySelectorAll('.stab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const t = btn.dataset.stab;
@@ -2555,11 +2899,16 @@
   });
 
   document.querySelectorAll('.type-opt').forEach(btn => {
-    btn.addEventListener('click', () => setTxType(btn.dataset.txtype, {
-      account: $('txAccount').value,
-      toAccount: $('txToAccount').value,
-      paymentMethod: $('txPayment').value
-    }));
+    btn.addEventListener('click', () => {
+      manualCatOverride = false;
+      $('catAutoPill').style.display = 'none';
+      setTxType(btn.dataset.txtype, {
+        account: $('txAccount').value,
+        toAccount: $('txToAccount').value,
+        paymentMethod: $('txPayment').value
+      });
+      handlePayeeInput(false);
+    });
   });
 
   document.querySelectorAll('[data-close]').forEach(btn => {
@@ -2666,9 +3015,8 @@
     toast(perm === 'granted' ? 'Browser alerts enabled!' : 'Permission denied');
   });
 
-  // Save Transaction
-  $('txForm').addEventListener('submit', e => {
-    e.preventDefault();
+  // Save Transaction Helper (used by both Save and Save & New)
+  function commitTransaction(addAnother = false) {
     const id = $('txId').value || ('tx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
     const accVal = $('txAccount').value;
     const toAccVal = $('txToAccount').value;
@@ -2676,36 +3024,55 @@
     const subVal = $('txSubcategory').value;
     const pmVal = $('txPayment').value;
 
+    const evaluated = evalCalcExpr($('txAmount').value);
+    const amountNum = !isNaN(evaluated) ? Math.abs(evaluated) : 0;
+
+    if (!amountNum) return toast('Valid amount enter karein');
     if (!accVal || accVal === '__NEW__') return toast('Account select karein');
     if (activeTxType === 'transfer' && (!toAccVal || toAccVal === '__NEW__')) return toast('To Account select karein');
 
+    const dateVal = $('txDate').value || toISODate(new Date());
     const tx = {
       id,
       type: activeTxType,
-      date: $('txDate').value || toISODate(new Date()),
-      amount: Math.abs(parseFloat($('txAmount').value) || 0),
+      date: dateVal,
+      time: $('txTime').value || nowTimeHM(),
+      amount: amountNum,
       account: accVal,
       toAccount: activeTxType === 'transfer' ? toAccVal : '',
       category: activeTxType === 'transfer' ? 'Transfer' : (catVal && catVal !== '__NEW__' ? catVal : 'Other'),
       subcategory: activeTxType === 'transfer' ? '' : (subVal && subVal !== '__NEW__' ? subVal : ''),
       paymentMethod: pmVal && pmVal !== '__NEW__' ? pmVal : '',
-      payee: $('txPayee').value.trim(),
+      payee: activeTxType === 'transfer' ? '' : $('txPayee').value.trim(),
       description: $('txDesc').value.trim(),
       status: state.prefs?.hideExtraFields ? 'Cleared' : ($('txStatus').value || 'Cleared'),
       tag: state.prefs?.hideExtraFields ? '' : $('txTag').value.trim(),
       updatedAt: Date.now()
     };
-    if (!tx.amount) return toast('Amount enter karein');
 
     ensureMetaFromTx(tx);
     const idx = state.transactions.findIndex(t => t.id === id);
     if (idx >= 0) state.transactions[idx] = tx;
     else state.transactions.push(tx);
 
-    closeModal('txModal');
     render();
     scheduleSync();
     toast(!navigator.onLine ? 'Saved offline (net aate hi sync hoga)' : (idx >= 0 ? 'Updated' : 'Saved'));
+
+    if (addAnother) {
+      openTxModal(null, { type: activeTxType, date: dateVal, account: accVal });
+    } else {
+      closeModal('txModal');
+    }
+  }
+
+  $('txForm').addEventListener('submit', e => {
+    e.preventDefault();
+    commitTransaction(false);
+  });
+
+  $('btnSaveAndNew').addEventListener('click', () => {
+    commitTransaction(true);
   });
 
   $('btnDeleteTx').addEventListener('click', () => {
