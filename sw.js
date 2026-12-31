@@ -1,4 +1,4 @@
-const CACHE_NAME = 'expense-manager-v3';
+const CACHE_NAME = 'expense-manager-v4';
 const APP_ASSETS = [
   './',
   './index.html',
@@ -28,7 +28,6 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first so updates load immediately when online, fallback to cache when offline
   event.respondWith(
     fetch(event.request)
       .then(response => {
