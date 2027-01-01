@@ -152,6 +152,8 @@
     /* Summary Cards */
     .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 11px; }
+    .stat-card.clickable { cursor: pointer; }
+    .stat-card.clickable:active { background: var(--row-hover); }
     .stat-label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
     .stat-val { font-size: 16px; font-weight: 700; margin-top: 3px; word-break: break-word; }
     .stat-sub { font-size: 10px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -484,7 +486,7 @@
         <div class="stat-val val-exp" id="sumExpense">₹0</div>
         <div class="stat-sub" id="subExpense" style="display:none;"></div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card clickable" id="cardBalanceToggle" title="Tap to switch Current Balance / Period Net">
         <div class="stat-label" id="lblBalanceCard">Current Balance</div>
         <div class="stat-val val-bal" id="sumBalance">₹0</div>
         <div class="stat-sub" id="subBalance"></div>
@@ -676,10 +678,10 @@
       <div id="stabManage">
         <div class="settings-section">
           <div class="mgr-head">
-            <h4>Accounts (👁 Hide · 💰 Balance · 🎯 Limit)</h4>
+            <h4>Accounts (💰 Balance · 👁 Hide · 🎯 Limit)</h4>
             <button type="button" class="mini-btn" id="btnSortAccounts">⇅ Sort 1–9</button>
           </div>
-          <p class="help-text">💰 se exact Current Balance match karein, 👁 se hide/unhide, 🎯 se monthly limit.</p>
+          <p class="help-text">💰 se exact Current Balance set karein (jaise 305), 👁 se hide/unhide, 🎯 se monthly limit.</p>
           <div id="accountManagerList" class="mgr-list"></div>
           <div class="add-row">
             <input type="text" id="newAccountInput" placeholder="New account name..." />
@@ -894,7 +896,7 @@
   const CHART_COLORS = ['#0284c7','#16a34a','#dc2626','#d97706','#7c3aed','#db2777','#0d9488','#4f46e5','#ea580c','#475569'];
 
   const DEFAULT_DATA = () => ({
-    version: 4, updatedAt: 0, pendingSync: false, currency: '₹',
+    version: 5, updatedAt: 0, pendingSync: false, currency: '₹',
     accounts: ['Cash', 'Bank'], hiddenAccounts: [], openingBalances: {}, accountLimits: {},
     categories: {
       expense: ['Food', 'Groceries', 'Transport', 'Bills', 'Shopping', 'Health', 'Rent', 'Recharge', 'Travel', 'Other'],
@@ -1012,10 +1014,11 @@
         deletedIds: parsed.deletedIds || {},
         deletedAccounts: parsed.deletedAccounts || {},
         prefs: Object.assign(base.prefs, parsed.prefs || {}, {
-          balanceCardMode: parsed.prefs?.balanceCardMode || 'total',
+          balanceCardMode: (parsed.version || 0) < 5 ? 'total' : (parsed.prefs?.balanceCardMode || 'total'),
           reminder: Object.assign(base.prefs.reminder, parsed.prefs?.reminder || {})
         })
       });
+      merged.version = 5;
       const beforeLen = merged.transactions.length;
       const hadRawTransfers = merged.transactions.some(t => t.type !== 'transfer' && ((t.category || '').toLowerCase().includes('account transfer') || (t.description || '').toLowerCase().startsWith('transfer:')));
       if (hadRawTransfers) {
@@ -1153,8 +1156,7 @@
   function getPreferredStartupAccount() {
     const visible = getVisibleAccounts();
     const savedLast = localStorage.getItem(LS_LAST_ACC);
-    if (savedLast === 'ALL') return 'ALL';
-    if (savedLast && visible.includes(savedLast)) return savedLast;
+    if (savedLast && savedLast !== 'ALL' && visible.includes(savedLast)) return savedLast;
     const defAcc = state.prefs?.defaultAccount;
     if (defAcc && visible.includes(defAcc)) return defAcc;
     return visible[0] || 'ALL';
@@ -1376,6 +1378,7 @@
     merged.pendingSync = Boolean(local.pendingSync);
     const localNewer = (local.updatedAt || 0) >= (remote.updatedAt || 0);
     merged.prefs = localNewer ? Object.assign(merged.prefs, remote.prefs || {}, local.prefs || {}) : Object.assign(merged.prefs, local.prefs || {}, remote.prefs || {});
+    if ((remote.version || 0) < 5 && (local.version || 0) >= 5) merged.prefs.balanceCardMode = local.prefs.balanceCardMode;
     merged.openingBalances = localNewer ? Object.assign({}, remote.openingBalances || {}, local.openingBalances || {}) : Object.assign({}, local.openingBalances || {}, remote.openingBalances || {});
     merged.accountLimits = localNewer ? Object.assign({}, remote.accountLimits || {}, local.accountLimits || {}) : Object.assign({}, local.accountLimits || {}, remote.accountLimits || {});
 
@@ -1603,7 +1606,6 @@
 
   const txVisibleForAllAccounts = tx => tx.type === 'transfer' ? (!isAccountHidden(tx.account) || (tx.toAccount && !isAccountHidden(tx.toAccount))) : !isAccountHidden(tx.account);
 
-  // Running Balance Computation Engine
   function computeAccountTxNet(accName) {
     let net = 0;
     for (const tx of state.transactions) {
@@ -1710,8 +1712,7 @@
       return acc === 'ALL' ? txVisibleForAllAccounts(tx) : (tx.account === acc || tx.toAccount === acc);
     });
 
-    // Separate pure Income/Expense from Transfers so Transfers never inflate Expense
-    let inc = 0, exp = 0, trfIn = 0, trfOut = 0;
+    let inc = 0, exp = 0, trfIn = 0, trfOut = 0, trfTotalAll = 0;
     for (const tx of periodTxs) {
       const amt = Number(tx.amount) || 0;
       if (tx.type === 'income') inc += amt;
@@ -1721,7 +1722,7 @@
           if (tx.toAccount === acc) trfIn += amt;
           if (tx.account === acc) trfOut += amt;
         } else {
-          trfOut += amt;
+          trfTotalAll += amt;
         }
       }
     }
@@ -1735,9 +1736,10 @@
 
     $('sumExpense').textContent = fmtMoney(exp);
     const subExpEl = $('subExpense');
-    if (trfOut > 0) {
+    const trfSubAmt = acc !== 'ALL' ? trfOut : trfTotalAll;
+    if (trfSubAmt > 0) {
       subExpEl.style.display = 'block';
-      subExpEl.textContent = acc !== 'ALL' ? `⇄ Trf Out: ${fmtMoney(trfOut)}` : `⇄ Transfers: ${fmtMoney(trfOut)}`;
+      subExpEl.textContent = acc !== 'ALL' ? `⇄ Trf Out: ${fmtMoney(trfOut)}` : `⇄ Transfers: ${fmtMoney(trfTotalAll)}`;
     } else subExpEl.style.display = 'none';
 
     let totalRunning = 0;
@@ -1746,12 +1748,12 @@
     } else {
       totalRunning = computeAccountRunningBalance(acc);
     }
-    const periodNet = (inc + trfIn) - (exp + trfOut);
+    const periodNet = acc === 'ALL' ? (inc - exp) : ((inc + trfIn) - (exp + trfOut));
 
     if ((state.prefs?.balanceCardMode || 'total') === 'total') {
       $('lblBalanceCard').textContent = 'Current Balance';
       $('sumBalance').textContent = fmtMoney(totalRunning);
-      $('subBalance').textContent = period.mode === 'all' ? 'All time balance' : `Period net: ${isAmountMasked ? fmtMoney(0) : (periodNet >= 0 ? '+' : '') + fmtMoney(periodNet)}`;
+      $('subBalance').textContent = period.mode === 'all' ? 'Tap for Period Net' : `Period net: ${isAmountMasked ? fmtMoney(0) : (periodNet >= 0 ? '+' : '') + fmtMoney(periodNet)}`;
     } else {
       $('lblBalanceCard').textContent = 'Period Net';
       $('sumBalance').textContent = fmtMoney(periodNet);
@@ -2146,6 +2148,12 @@
   $('txPayee').addEventListener('focus', () => handlePayeeInput(true));
   $('txPayee').addEventListener('blur', () => { setTimeout(() => { $('payeeSuggestBox').style.display = 'none'; }, 160); handlePayeeInput(false); });
 
+  $('cardBalanceToggle').addEventListener('click', () => {
+    state.prefs.balanceCardMode = (state.prefs?.balanceCardMode || 'total') === 'total' ? 'period' : 'total';
+    render();
+    scheduleSync();
+  });
+
   function renderAllManagers() { renderAccountManager(); renderCategoryManager(); renderSubcatManager(); renderPmManager(); renderPrefsTab(); }
 
   function renderAccountManager() {
@@ -2153,7 +2161,7 @@
     for (const t of state.transactions) { if (t.account) counts[t.account] = (counts[t.account] || 0) + 1; if (t.toAccount) counts[t.toAccount] = (counts[t.toAccount] || 0) + 1; }
     const listEl = $('accountManagerList');
     listEl.innerHTML = state.accounts.map((acc, idx) => {
-      const cnt = counts[acc] || 0, lim = Number(state.accountLimits?.[acc]) || 0, hidden = isAccountHidden(acc), curBal = computeAccountRunningBalance(acc);
+      const lim = Number(state.accountLimits?.[acc]) || 0, hidden = isAccountHidden(acc), curBal = computeAccountRunningBalance(acc);
       return `<div class="mgr-item ${hidden ? 'is-hidden' : ''}" data-idx="${idx}">
         <div class="mgr-name" title="${escHtml(acc)}">${escHtml(acc)} <span class="mgr-cnt">(${fmtMoney(curBal)}${lim ? ' · 🎯' + fmtCompact(lim) : ''}${hidden ? ' · Hidden' : ''})</span></div>
         <div class="mgr-actions">
@@ -2459,7 +2467,7 @@
   $('dayPickerInput').addEventListener('change', e => { if (e.target.value) { period.dayISO = e.target.value; render(); } });
   $('rangeStart').addEventListener('change', e => { period.rangeStart = e.target.value; render(); });
   $('rangeEnd').addEventListener('change', e => { period.rangeEnd = e.target.value; render(); });
-  $('accountFilter').addEventListener('change', e => { localStorage.setItem(LS_LAST_ACC, e.target.value); render(); });
+  $('accountFilter').addEventListener('change', e => { if (e.target.value !== 'ALL') localStorage.setItem(LS_LAST_ACC, e.target.value); render(); });
   $('typeFilter').addEventListener('change', renderTxList);
   $('catFilter').addEventListener('change', renderTxList);
   $('searchInput').addEventListener('input', renderTxList);
