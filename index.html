@@ -152,8 +152,9 @@
     /* Summary Cards */
     .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 11px; }
-    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+    .stat-label { font-size: 10px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
     .stat-val { font-size: 16px; font-weight: 700; margin-top: 3px; word-break: break-word; }
+    .stat-sub { font-size: 10px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .val-inc { color: var(--green); }
     .val-exp { color: var(--red); }
     .val-bal { color: var(--primary); }
@@ -187,7 +188,7 @@
     .tx-card-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
     .tx-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 12px; border-bottom: 1px solid var(--border); cursor: pointer;
+      padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer;
     }
     .tx-row:last-child { border-bottom: none; }
     .tx-row:active { background: var(--row-hover); }
@@ -195,9 +196,10 @@
     .tx-cat { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .tx-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
     .tx-meta { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tx-right { text-align: right; white-space: nowrap; }
+    .tx-right { text-align: right; white-space: nowrap; flex-shrink: 0; }
     .tx-amt { font-size: 15px; font-weight: 700; }
-    .tx-acc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .tx-bal { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .tx-acc { font-size: 10px; color: var(--muted); margin-top: 1px; }
     .badge { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--pill-bg); color: var(--muted); }
 
     /* Summary & Charts */
@@ -234,8 +236,8 @@
     .mgr-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
     .mgr-head h4 { margin-bottom: 0; }
     .mini-btn {
-      padding: 4px 7px; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--surface); font-size: 12px; font-weight: 600; color: var(--text);
+      padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 11px; font-weight: 600; color: var(--text);
     }
     .mini-btn:active { background: var(--pill-bg); }
     .mini-btn.hidden-on { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
@@ -243,12 +245,12 @@
     .mgr-list { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
     .mgr-item {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 8px 9px; border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 8px 8px; border-bottom: 1px solid var(--border); background: var(--surface);
     }
     .mgr-item:last-child { border-bottom: none; }
     .mgr-item.is-hidden { opacity: 0.65; }
     .mgr-name { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mgr-cnt { font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+    .mgr-cnt { font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 3px; }
     .mgr-actions { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
     .add-row { display: flex; gap: 6px; }
     .add-row input {
@@ -475,14 +477,17 @@
       <div class="stat-card">
         <div class="stat-label">Income</div>
         <div class="stat-val val-inc" id="sumIncome">₹0</div>
+        <div class="stat-sub" id="subIncome" style="display:none;"></div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Expense</div>
         <div class="stat-val val-exp" id="sumExpense">₹0</div>
+        <div class="stat-sub" id="subExpense" style="display:none;"></div>
       </div>
       <div class="stat-card">
-        <div class="stat-label" id="lblBalanceCard">Period Net</div>
+        <div class="stat-label" id="lblBalanceCard">Current Balance</div>
         <div class="stat-val val-bal" id="sumBalance">₹0</div>
+        <div class="stat-sub" id="subBalance"></div>
       </div>
     </section>
 
@@ -551,7 +556,7 @@
   <button class="fab" id="btnAdd" title="Add Transaction">+</button>
 </div>
 
-<!-- Add / Edit Transaction Modal (No Status/Tag, Pinned Footer Buttons) -->
+<!-- Add / Edit Transaction Modal -->
 <div class="modal-bg" id="txModal">
   <form id="txForm" class="modal">
     <div class="modal-head">
@@ -671,10 +676,10 @@
       <div id="stabManage">
         <div class="settings-section">
           <div class="mgr-head">
-            <h4>Accounts (👁 Hide · 🎯 Limit)</h4>
+            <h4>Accounts (👁 Hide · 💰 Balance · 🎯 Limit)</h4>
             <button type="button" class="mini-btn" id="btnSortAccounts">⇅ Sort 1–9</button>
           </div>
-          <p class="help-text">👁 se account hide/unhide karein, 🎯 se monthly limit, ✎ se rename/merge, 🗑 se delete.</p>
+          <p class="help-text">💰 se exact Current Balance match karein, 👁 se hide/unhide, 🎯 se monthly limit.</p>
           <div id="accountManagerList" class="mgr-list"></div>
           <div class="add-row">
             <input type="text" id="newAccountInput" placeholder="New account name..." />
@@ -784,8 +789,8 @@
             <div class="field">
               <label>3rd Summary Card</label>
               <select id="prefBalanceMode">
+                <option value="total">Current Balance</option>
                 <option value="period">Period Net (Inc - Exp)</option>
-                <option value="total">Account Total Balance</option>
               </select>
             </div>
           </div>
@@ -889,8 +894,8 @@
   const CHART_COLORS = ['#0284c7','#16a34a','#dc2626','#d97706','#7c3aed','#db2777','#0d9488','#4f46e5','#ea580c','#475569'];
 
   const DEFAULT_DATA = () => ({
-    version: 3, updatedAt: 0, pendingSync: false, currency: '₹',
-    accounts: ['Cash', 'Bank'], hiddenAccounts: [], accountLimits: {},
+    version: 4, updatedAt: 0, pendingSync: false, currency: '₹',
+    accounts: ['Cash', 'Bank'], hiddenAccounts: [], openingBalances: {}, accountLimits: {},
     categories: {
       expense: ['Food', 'Groceries', 'Transport', 'Bills', 'Shopping', 'Health', 'Rent', 'Recharge', 'Travel', 'Other'],
       income: ['Salary', 'Business', 'Interest', 'Refund', 'Gift', 'Other']
@@ -899,7 +904,7 @@
     paymentMethods: ['UPI', 'Cash', 'Debit Card', 'Credit Card', 'Net Banking'],
     prefs: {
       theme: 'light', appPin: '', autoLockMins: 'immediate', startMasked: false,
-      balanceCardMode: 'period', defaultAccount: '', defaultPayment: '',
+      balanceCardMode: 'total', defaultAccount: '', defaultPayment: '',
       reminder: { enabled: true, day: 0, time: '20:00', dismissedWeek: '' }
     },
     transactions: [], deletedIds: {}, deletedAccounts: {}
@@ -936,6 +941,61 @@
   let manualCatOverride = false, manualPmOverride = false;
   const $ = id => document.getElementById(id);
 
+  function normalizeTransfers(txList, deletedIdsObj = null) {
+    const isTransferRow = t =>
+      t.type !== 'transfer' &&
+      ((t.category || '').toLowerCase().includes('account transfer') ||
+       (t.description || '').toLowerCase().startsWith('transfer:'));
+
+    const outgoing = [], incoming = [], others = [];
+    for (const t of txList) {
+      if (!isTransferRow(t)) others.push(t);
+      else if (t.type === 'expense') outgoing.push(t);
+      else incoming.push(t);
+    }
+
+    const usedIncoming = new Set(), mergedTransfers = [];
+    for (const outTx of outgoing) {
+      let matchIdx = incoming.findIndex((inTx, idx) =>
+        !usedIncoming.has(idx) &&
+        inTx.date === outTx.date &&
+        Math.abs(Number(inTx.amount) - Number(outTx.amount)) < 0.005 &&
+        (inTx.description || '') === (outTx.description || '') &&
+        (!outTx.payee || inTx.account === outTx.payee)
+      );
+      if (matchIdx === -1) {
+        matchIdx = incoming.findIndex((inTx, idx) =>
+          !usedIncoming.has(idx) &&
+          inTx.date === outTx.date &&
+          Math.abs(Number(inTx.amount) - Number(outTx.amount)) < 0.005 &&
+          (!outTx.payee || inTx.account === outTx.payee)
+        );
+      }
+      let toAcc = outTx.payee || '';
+      if (matchIdx !== -1) {
+        usedIncoming.add(matchIdx);
+        const inTx = incoming[matchIdx];
+        toAcc = inTx.account || toAcc;
+        if (deletedIdsObj && inTx.id) deletedIdsObj[inTx.id] = Date.now();
+      }
+      mergedTransfers.push({
+        ...outTx, type: 'transfer', category: 'Transfer', subcategory: '',
+        toAccount: toAcc, payee: '', updatedAt: outTx.updatedAt || Date.now()
+      });
+    }
+
+    incoming.forEach((inTx, idx) => {
+      if (usedIncoming.has(idx)) return;
+      mergedTransfers.push({
+        ...inTx, type: 'transfer', category: 'Transfer', subcategory: '',
+        account: inTx.payee || 'Other Account', toAccount: inTx.account,
+        payee: '', updatedAt: inTx.updatedAt || Date.now()
+      });
+    });
+
+    return [...others, ...mergedTransfers];
+  }
+
   function loadLocalData() {
     try {
       const raw = localStorage.getItem(LS_DATA);
@@ -945,17 +1005,28 @@
       const merged = Object.assign(base, parsed, {
         pendingSync: Boolean(parsed.pendingSync),
         hiddenAccounts: Array.isArray(parsed.hiddenAccounts) ? parsed.hiddenAccounts : [],
+        openingBalances: parsed.openingBalances || {},
         accountLimits: parsed.accountLimits || {},
         subcategories: parsed.subcategories || {},
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
         deletedIds: parsed.deletedIds || {},
         deletedAccounts: parsed.deletedAccounts || {},
         prefs: Object.assign(base.prefs, parsed.prefs || {}, {
+          balanceCardMode: parsed.prefs?.balanceCardMode || 'total',
           reminder: Object.assign(base.prefs.reminder, parsed.prefs?.reminder || {})
         })
       });
+      const beforeLen = merged.transactions.length;
+      const hadRawTransfers = merged.transactions.some(t => t.type !== 'transfer' && ((t.category || '').toLowerCase().includes('account transfer') || (t.description || '').toLowerCase().startsWith('transfer:')));
+      if (hadRawTransfers) {
+        merged.transactions = normalizeTransfers(merged.transactions, merged.deletedIds);
+        if (merged.transactions.length !== beforeLen) merged.pendingSync = true;
+      }
+      merged.categories.expense = merged.categories.expense.filter(c => c.toLowerCase() !== 'account transfer');
+      merged.categories.income = merged.categories.income.filter(c => c.toLowerCase() !== 'account transfer');
+
       for (const t of merged.transactions) {
-        if (t.category && t.subcategory) {
+        if (t.category && t.subcategory && t.type !== 'transfer') {
           if (!merged.subcategories[t.category]) merged.subcategories[t.category] = [];
           if (!merged.subcategories[t.category].includes(t.subcategory)) merged.subcategories[t.category].push(t.subcategory);
         }
@@ -1280,34 +1351,6 @@
     });
   }
 
-  function normalizeTransfers(txList, deletedIdsObj = null) {
-    const isTransferRow = t => t.type !== 'transfer' && ((t.category || '').toLowerCase() === 'account transfer' || (t.description || '').toLowerCase().startsWith('transfer:'));
-    const outgoing = [], incoming = [], others = [];
-    for (const t of txList) {
-      if (!isTransferRow(t)) others.push(t);
-      else if (t.type === 'expense') outgoing.push(t);
-      else incoming.push(t);
-    }
-    const usedIncoming = new Set(), mergedTransfers = [];
-    for (const outTx of outgoing) {
-      let matchIdx = incoming.findIndex((inTx, idx) => !usedIncoming.has(idx) && inTx.date === outTx.date && Math.abs(Number(inTx.amount) - Number(outTx.amount)) < 0.005 && (inTx.description || '') === (outTx.description || '') && (!outTx.payee || inTx.account === outTx.payee));
-      if (matchIdx === -1) matchIdx = incoming.findIndex((inTx, idx) => !usedIncoming.has(idx) && inTx.date === outTx.date && Math.abs(Number(inTx.amount) - Number(outTx.amount)) < 0.005 && (!outTx.payee || inTx.account === outTx.payee));
-      let toAcc = outTx.payee || '';
-      if (matchIdx !== -1) {
-        usedIncoming.add(matchIdx);
-        const inTx = incoming[matchIdx];
-        toAcc = inTx.account || toAcc;
-        if (deletedIdsObj && inTx.id) deletedIdsObj[inTx.id] = Date.now();
-      }
-      mergedTransfers.push({ ...outTx, type: 'transfer', category: 'Transfer', subcategory: '', toAccount: toAcc, payee: '', updatedAt: Date.now() });
-    }
-    incoming.forEach((inTx, idx) => {
-      if (usedIncoming.has(idx)) return;
-      mergedTransfers.push({ ...inTx, type: 'transfer', category: 'Transfer', subcategory: '', account: inTx.payee || 'External', toAccount: inTx.account, payee: '', updatedAt: Date.now() });
-    });
-    return [...others, ...mergedTransfers];
-  }
-
   function cleanUnusedItems() {
     const usedAcc = new Set(), usedExpCat = new Set(), usedIncCat = new Set(), usedPm = new Set();
     for (const t of state.transactions) {
@@ -1333,6 +1376,7 @@
     merged.pendingSync = Boolean(local.pendingSync);
     const localNewer = (local.updatedAt || 0) >= (remote.updatedAt || 0);
     merged.prefs = localNewer ? Object.assign(merged.prefs, remote.prefs || {}, local.prefs || {}) : Object.assign(merged.prefs, local.prefs || {}, remote.prefs || {});
+    merged.openingBalances = localNewer ? Object.assign({}, remote.openingBalances || {}, local.openingBalances || {}) : Object.assign({}, local.openingBalances || {}, remote.openingBalances || {});
     merged.accountLimits = localNewer ? Object.assign({}, remote.accountLimits || {}, local.accountLimits || {}) : Object.assign({}, local.accountLimits || {}, remote.accountLimits || {});
 
     const deletedAccs = Object.assign({}, remote.deletedAccounts || {});
@@ -1366,7 +1410,7 @@
     };
     ingest(remote.transactions);
     ingest(local.transactions);
-    merged.transactions = Array.from(map.values());
+    merged.transactions = normalizeTransfers(Array.from(map.values()), merged.deletedIds);
     merged.updatedAt = Math.max(local.updatedAt || 0, remote.updatedAt || 0);
     return merged;
   }
@@ -1396,7 +1440,7 @@
       const json = await res.json();
       remoteSha = json.sha;
       const remoteData = JSON.parse(base64ToUtf8(json.content));
-      const beforeHash = JSON.stringify({ t: remoteData.transactions || [], a: remoteData.accounts || [], h: remoteData.hiddenAccounts || [] });
+      const beforeHash = JSON.stringify({ t: remoteData.transactions || [], a: remoteData.accounts || [], h: remoteData.hiddenAccounts || [], o: remoteData.openingBalances || {} });
 
       state = mergeData(state, remoteData);
       if (state.prefs?.appPin) localStorage.setItem(LS_PIN, state.prefs.appPin);
@@ -1404,7 +1448,7 @@
       saveLocal(false);
       if (isUnlocked) render();
 
-      const afterHash = JSON.stringify({ t: state.transactions || [], a: state.accounts || [], h: state.hiddenAccounts || [] });
+      const afterHash = JSON.stringify({ t: state.transactions || [], a: state.accounts || [], h: state.hiddenAccounts || [], o: state.openingBalances || {} });
       if (pushIfNeeded && (beforeHash !== afterHash || state.updatedAt > (remoteData.updatedAt || 0) || state.pendingSync)) {
         await pushToGitHub();
       } else {
@@ -1559,6 +1603,68 @@
 
   const txVisibleForAllAccounts = tx => tx.type === 'transfer' ? (!isAccountHidden(tx.account) || (tx.toAccount && !isAccountHidden(tx.toAccount))) : !isAccountHidden(tx.account);
 
+  // Running Balance Computation Engine
+  function computeAccountTxNet(accName) {
+    let net = 0;
+    for (const tx of state.transactions) {
+      if (tx.status === 'Void') continue;
+      const amt = Number(tx.amount) || 0;
+      if (tx.type === 'income' && tx.account === accName) net += amt;
+      else if (tx.type === 'expense' && tx.account === accName) net -= amt;
+      else if (tx.type === 'transfer') {
+        if (tx.account === accName) net -= amt;
+        if (tx.toAccount === accName) net += amt;
+      }
+    }
+    return Math.round(net * 100) / 100;
+  }
+
+  function computeAccountRunningBalance(accName) {
+    const openBal = Number(state.openingBalances?.[accName]) || 0;
+    return Math.round((openBal + computeAccountTxNet(accName)) * 100) / 100;
+  }
+
+  function buildRunningBalanceLookup(selectedAcc) {
+    const chrono = [...state.transactions]
+      .filter(t => t.status !== 'Void')
+      .sort((a, b) =>
+        (a.date || '').localeCompare(b.date || '') ||
+        (a.time || '').localeCompare(b.time || '') ||
+        (a.updatedAt || 0) - (b.updatedAt || 0)
+      );
+
+    const runningByAcc = {};
+    for (const a of state.accounts) runningByAcc[a] = Number(state.openingBalances?.[a]) || 0;
+
+    const txBalMap = new Map();
+    for (const tx of chrono) {
+      const amt = Number(tx.amount) || 0;
+      const a = tx.account || 'Cash';
+      if (!(a in runningByAcc)) runningByAcc[a] = Number(state.openingBalances?.[a]) || 0;
+
+      if (tx.type === 'income') {
+        runningByAcc[a] += amt;
+        txBalMap.set(tx.id, runningByAcc[a]);
+      } else if (tx.type === 'expense') {
+        runningByAcc[a] -= amt;
+        txBalMap.set(tx.id, runningByAcc[a]);
+      } else if (tx.type === 'transfer') {
+        runningByAcc[a] -= amt;
+        const toA = tx.toAccount || '';
+        if (toA) {
+          if (!(toA in runningByAcc)) runningByAcc[toA] = Number(state.openingBalances?.[toA]) || 0;
+          runningByAcc[toA] += amt;
+        }
+        if (selectedAcc !== 'ALL') {
+          txBalMap.set(tx.id, selectedAcc === toA ? runningByAcc[toA] : runningByAcc[a]);
+        } else {
+          txBalMap.set(tx.id, runningByAcc[a]);
+        }
+      }
+    }
+    return txBalMap;
+  }
+
   function getFilteredTransactions() {
     const acc = $('accountFilter').value, q = ($('searchInput').value || '').trim().toLowerCase(), type = $('typeFilter').value, cat = $('catFilter').value;
     $('btnResetFilters').style.display = (q !== '' || type !== 'all' || cat !== 'ALL') ? 'inline-block' : 'none';
@@ -1587,21 +1693,6 @@
     catSel.value = allCats.includes(prevCat) ? prevCat : 'ALL';
   }
 
-  function computeAccountRunningBalance(accName) {
-    let bal = 0;
-    for (const tx of state.transactions) {
-      if (tx.status === 'Void') continue;
-      const amt = Number(tx.amount) || 0;
-      if (tx.type === 'income' && tx.account === accName) bal += amt;
-      else if (tx.type === 'expense' && tx.account === accName) bal -= amt;
-      else if (tx.type === 'transfer') {
-        if (tx.account === accName) bal -= amt;
-        if (tx.toAccount === accName) bal += amt;
-      }
-    }
-    return bal;
-  }
-
   function render() {
     populateHeaderSelects();
     updatePeriodControlsUI();
@@ -1619,29 +1710,52 @@
       return acc === 'ALL' ? txVisibleForAllAccounts(tx) : (tx.account === acc || tx.toAccount === acc);
     });
 
-    let inc = 0, exp = 0;
+    // Separate pure Income/Expense from Transfers so Transfers never inflate Expense
+    let inc = 0, exp = 0, trfIn = 0, trfOut = 0;
     for (const tx of periodTxs) {
       const amt = Number(tx.amount) || 0;
       if (tx.type === 'income') inc += amt;
       else if (tx.type === 'expense') exp += amt;
-      else if (tx.type === 'transfer' && acc !== 'ALL') {
-        if (tx.toAccount === acc) inc += amt;
-        if (tx.account === acc) exp += amt;
+      else if (tx.type === 'transfer') {
+        if (acc !== 'ALL') {
+          if (tx.toAccount === acc) trfIn += amt;
+          if (tx.account === acc) trfOut += amt;
+        } else {
+          trfOut += amt;
+        }
       }
     }
 
     $('sumIncome').textContent = fmtMoney(inc);
-    $('sumExpense').textContent = fmtMoney(exp);
+    const subIncEl = $('subIncome');
+    if (acc !== 'ALL' && trfIn > 0) {
+      subIncEl.style.display = 'block';
+      subIncEl.textContent = `+ Trf In: ${fmtMoney(trfIn)}`;
+    } else subIncEl.style.display = 'none';
 
-    if ((state.prefs?.balanceCardMode || 'period') === 'total') {
-      $('lblBalanceCard').textContent = acc === 'ALL' ? 'Total Balance' : 'Acc Balance';
-      let totalRunning = 0;
-      if (acc === 'ALL') for (const a of getVisibleAccounts()) totalRunning += computeAccountRunningBalance(a);
-      else totalRunning = computeAccountRunningBalance(acc);
+    $('sumExpense').textContent = fmtMoney(exp);
+    const subExpEl = $('subExpense');
+    if (trfOut > 0) {
+      subExpEl.style.display = 'block';
+      subExpEl.textContent = acc !== 'ALL' ? `⇄ Trf Out: ${fmtMoney(trfOut)}` : `⇄ Transfers: ${fmtMoney(trfOut)}`;
+    } else subExpEl.style.display = 'none';
+
+    let totalRunning = 0;
+    if (acc === 'ALL') {
+      for (const a of getVisibleAccounts()) totalRunning += computeAccountRunningBalance(a);
+    } else {
+      totalRunning = computeAccountRunningBalance(acc);
+    }
+    const periodNet = (inc + trfIn) - (exp + trfOut);
+
+    if ((state.prefs?.balanceCardMode || 'total') === 'total') {
+      $('lblBalanceCard').textContent = 'Current Balance';
       $('sumBalance').textContent = fmtMoney(totalRunning);
+      $('subBalance').textContent = period.mode === 'all' ? 'All time balance' : `Period net: ${isAmountMasked ? fmtMoney(0) : (periodNet >= 0 ? '+' : '') + fmtMoney(periodNet)}`;
     } else {
       $('lblBalanceCard').textContent = 'Period Net';
-      $('sumBalance').textContent = fmtMoney(inc - exp);
+      $('sumBalance').textContent = fmtMoney(periodNet);
+      $('subBalance').textContent = `Curr Bal: ${fmtMoney(totalRunning)}`;
     }
 
     renderTxList();
@@ -1655,6 +1769,7 @@
       return;
     }
 
+    const txBalMap = buildRunningBalanceLookup(acc);
     const groups = new Map();
     for (const tx of list) {
       const d = tx.date || 'No Date';
@@ -1682,12 +1797,25 @@
         const isInc = tx.type === 'income', isTrf = tx.type === 'transfer';
         let cls = isInc ? 'val-inc' : isTrf ? 'val-bal' : 'val-exp';
         let sign = isInc ? '+' : isTrf ? '⇄ ' : '-';
+        let title = isTrf ? `${tx.account || 'Account'} → ${tx.toAccount || 'Account'}` : (tx.category || 'Uncategorized');
+
         if (isTrf && acc !== 'ALL') {
-          if (tx.toAccount === acc) { cls = 'val-inc'; sign = '+'; }
-          else if (tx.account === acc) { cls = 'val-exp'; sign = '-'; }
+          if (tx.toAccount === acc) {
+            cls = 'val-inc';
+            sign = '+';
+            title = `⇄ Transfer ← ${tx.account || 'Account'}`;
+          } else if (tx.account === acc) {
+            cls = 'val-bal';
+            sign = '-';
+            title = `⇄ Transfer → ${tx.toAccount || 'Account'}`;
+          }
         }
-        const title = isTrf ? `${tx.account || 'Account'} → ${tx.toAccount || 'Account'}` : (tx.category || 'Uncategorized');
+
+        const runBal = txBalMap.get(tx.id);
+        const balStr = runBal !== undefined ? `Bal: ${fmtMoney(runBal)}` : '';
         const metaParts = [tx.payee, tx.description, tx.paymentMethod, tx.time].filter(Boolean);
+        const subAccLabel = acc === 'ALL' ? (isTrf ? '' : tx.account) : '';
+
         html += `<div class="tx-row" data-id="${escHtml(tx.id)}">
           <div class="tx-left">
             <div class="tx-cat"><span>${escHtml(title)}</span>${tx.subcategory ? `<span class="tx-sub">· ${escHtml(tx.subcategory)}</span>` : ''}</div>
@@ -1695,7 +1823,8 @@
           </div>
           <div class="tx-right">
             <div class="tx-amt ${cls}">${isAmountMasked ? fmtMoney(0) : sign + fmtMoney(tx.amount)}</div>
-            <div class="tx-acc">${escHtml(isTrf ? 'Transfer' : (tx.account || ''))}</div>
+            ${balStr ? `<div class="tx-bal">${escHtml(balStr)}</div>` : ''}
+            ${subAccLabel ? `<div class="tx-acc">${escHtml(subAccLabel)}</div>` : ''}
           </div>
         </div>`;
       }
@@ -1762,7 +1891,6 @@
         const amt = Number(tx.amount) || 0;
         if (tx.type === 'income') b.inc += amt;
         else if (tx.type === 'expense') b.exp += amt;
-        else if (tx.type === 'transfer' && acc !== 'ALL') { if (tx.toAccount === acc) b.inc += amt; if (tx.account === acc) b.exp += amt; }
       }
     } else {
       $('trendTitle').textContent = 'Monthly Trend (Last 6 Months)';
@@ -1778,7 +1906,6 @@
         const amt = Number(tx.amount) || 0;
         if (tx.type === 'income') b.inc += amt;
         else if (tx.type === 'expense') b.exp += amt;
-        else if (tx.type === 'transfer' && acc !== 'ALL') { if (tx.toAccount === acc) b.inc += amt; if (tx.account === acc) b.exp += amt; }
       }
     }
     const maxVal = Math.max(10, ...buckets.flatMap(b => [b.inc, b.exp])), colW = trendMode === 'weekly' ? 54 : 64, svgW = Math.max(320, buckets.length * colW + 20), svgH = 165, chartTop = 20, chartH = 112;
@@ -1823,19 +1950,14 @@
     else { toggleBtn.style.display = 'none'; showHiddenInSummary = false; }
 
     const displayAccounts = showHiddenInSummary ? state.accounts : getVisibleAccounts();
-    const allTimeBal = {}, periodNet = {}, curMonthSpent = {};
+    const periodNet = {}, curMonthSpent = {};
     const curYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-    displayAccounts.forEach(a => { allTimeBal[a] = 0; periodNet[a] = 0; curMonthSpent[a] = 0; });
+    displayAccounts.forEach(a => { periodNet[a] = 0; curMonthSpent[a] = 0; });
 
     for (const tx of state.transactions) {
       if (tx.status === 'Void') continue;
       const amt = Number(tx.amount) || 0, a = tx.account || 'Cash';
-      if (a in allTimeBal) {
-        if (tx.type === 'income') allTimeBal[a] += amt;
-        else if (tx.type === 'expense') { allTimeBal[a] -= amt; if ((tx.date || '').startsWith(curYM)) curMonthSpent[a] += amt; }
-        else if (tx.type === 'transfer') allTimeBal[a] -= amt;
-      }
-      if (tx.type === 'transfer' && tx.toAccount && (tx.toAccount in allTimeBal)) allTimeBal[tx.toAccount] += amt;
+      if ((a in curMonthSpent) && tx.type === 'expense' && (tx.date || '').startsWith(curYM)) curMonthSpent[a] += amt;
     }
 
     for (const tx of periodTxs) {
@@ -1851,7 +1973,7 @@
 
     const showDelta = period.mode !== 'all';
     $('accountBalances').innerHTML = displayAccounts.map(name => {
-      const val = allTimeBal[name] || 0, delta = periodNet[name] || 0, limit = Number(state.accountLimits?.[name]) || 0, spent = curMonthSpent[name] || 0;
+      const val = computeAccountRunningBalance(name), delta = periodNet[name] || 0, limit = Number(state.accountLimits?.[name]) || 0, spent = curMonthSpent[name] || 0;
       const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
       const barCol = pct >= 90 ? 'var(--red)' : pct >= 70 ? 'var(--amber)' : 'var(--primary)';
       const limitHtml = limit > 0 ? `<div class="limit-wrap"><div class="limit-meta"><span>This month spent: ${fmtMoney(spent)} / ${fmtMoney(limit)} (${pct}%)</span><span>Left: ${fmtMoney(limit - spent)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${barCol};"></div></div></div>` : '';
@@ -2031,12 +2153,13 @@
     for (const t of state.transactions) { if (t.account) counts[t.account] = (counts[t.account] || 0) + 1; if (t.toAccount) counts[t.toAccount] = (counts[t.toAccount] || 0) + 1; }
     const listEl = $('accountManagerList');
     listEl.innerHTML = state.accounts.map((acc, idx) => {
-      const cnt = counts[acc] || 0, lim = Number(state.accountLimits?.[acc]) || 0, hidden = isAccountHidden(acc);
+      const cnt = counts[acc] || 0, lim = Number(state.accountLimits?.[acc]) || 0, hidden = isAccountHidden(acc), curBal = computeAccountRunningBalance(acc);
       return `<div class="mgr-item ${hidden ? 'is-hidden' : ''}" data-idx="${idx}">
-        <div class="mgr-name" title="${escHtml(acc)}">${escHtml(acc)} <span class="mgr-cnt">(${cnt}${lim ? ' · 🎯' + fmtCompact(lim) : ''}${hidden ? ' · Hidden' : ''})</span></div>
+        <div class="mgr-name" title="${escHtml(acc)}">${escHtml(acc)} <span class="mgr-cnt">(${fmtMoney(curBal)}${lim ? ' · 🎯' + fmtCompact(lim) : ''}${hidden ? ' · Hidden' : ''})</span></div>
         <div class="mgr-actions">
-          <button type="button" class="mini-btn ${hidden ? 'hidden-on' : ''}" data-act="hide">${hidden ? '🙈' : '👁'}</button>
-          <button type="button" class="mini-btn" data-act="limit">🎯</button>
+          <button type="button" class="mini-btn" data-act="bal" title="Set Current Balance">💰</button>
+          <button type="button" class="mini-btn ${hidden ? 'hidden-on' : ''}" data-act="hide" title="Hide / Unhide">${hidden ? '🙈' : '👁'}</button>
+          <button type="button" class="mini-btn" data-act="limit" title="Monthly Limit">🎯</button>
           <button type="button" class="mini-btn" data-act="up" ${idx === 0 ? 'disabled style="opacity:0.4"' : ''}>↑</button>
           <button type="button" class="mini-btn" data-act="down" ${idx === state.accounts.length - 1 ? 'disabled style="opacity:0.4"' : ''}>↓</button>
           <button type="button" class="mini-btn" data-act="rename">✎</button>
@@ -2049,7 +2172,19 @@
       const idx = Number(row.dataset.idx), accName = state.accounts[idx];
       row.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
         const act = btn.dataset.act;
-        if (act === 'hide') {
+        if (act === 'bal') {
+          const curBal = computeAccountRunningBalance(accName);
+          const inp = prompt(`"${accName}" ka abhi calculated balance ${curBal} hai.\nAsli Current Balance enter karein (jaise 305):`, curBal);
+          if (inp === null || inp.trim() === '') return;
+          const target = parseFloat(inp);
+          if (isNaN(target)) return toast('Valid number enter karein');
+          const txNet = computeAccountTxNet(accName);
+          const newOpen = Math.round((target - txNet) * 100) / 100;
+          if (Math.abs(newOpen) < 0.005) delete state.openingBalances[accName];
+          else state.openingBalances[accName] = newOpen;
+          afterManagerChange();
+          toast(`Balance updated to ${fmtMoney(target)}`);
+        } else if (act === 'hide') {
           if (isAccountHidden(accName)) { state.hiddenAccounts = state.hiddenAccounts.filter(a => a !== accName); toast(`"${accName}" unhidden`); }
           else { state.hiddenAccounts.push(accName); if (localStorage.getItem(LS_LAST_ACC) === accName) localStorage.removeItem(LS_LAST_ACC); toast(`"${accName}" hidden`); }
           afterManagerChange();
@@ -2067,6 +2202,7 @@
           if (!next || !next.trim() || next.trim() === accName) return;
           const clean = next.trim();
           for (const t of state.transactions) { if (t.account === accName) { t.account = clean; t.updatedAt = Date.now(); } if (t.toAccount === accName) { t.toAccount = clean; t.updatedAt = Date.now(); } }
+          if (state.openingBalances[accName] !== undefined) { state.openingBalances[clean] = (state.openingBalances[clean] || 0) + state.openingBalances[accName]; delete state.openingBalances[accName]; }
           if (state.accountLimits[accName]) { state.accountLimits[clean] = state.accountLimits[accName]; delete state.accountLimits[accName]; }
           if (isAccountHidden(accName)) { state.hiddenAccounts = state.hiddenAccounts.filter(a => a !== accName); if (!state.hiddenAccounts.includes(clean)) state.hiddenAccounts.push(clean); }
           if (localStorage.getItem(LS_LAST_ACC) === accName) localStorage.setItem(LS_LAST_ACC, clean);
@@ -2084,6 +2220,7 @@
           }
           state.accounts.splice(idx, 1);
           state.hiddenAccounts = state.hiddenAccounts.filter(a => a !== accName);
+          delete state.openingBalances[accName];
           delete state.accountLimits[accName];
           state.deletedAccounts[accName] = Date.now();
           if (localStorage.getItem(LS_LAST_ACC) === accName) localStorage.removeItem(LS_LAST_ACC);
@@ -2165,7 +2302,7 @@
     $('cfgNewPin').value = '';
     $('cfgAutoLock').value = state.prefs.autoLockMins || 'immediate';
     $('prefTheme').value = document.documentElement.getAttribute('data-theme') || 'light';
-    $('prefBalanceMode').value = state.prefs.balanceCardMode || 'period';
+    $('prefBalanceMode').value = state.prefs.balanceCardMode || 'total';
     $('prefStartMasked').checked = Boolean(state.prefs.startMasked);
     $('prefDefaultAcc').innerHTML = `<option value="">First Visible Account</option>` + getVisibleAccounts().map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
     $('prefDefaultAcc').value = state.prefs.defaultAccount || '';
@@ -2449,6 +2586,7 @@
     if (!amountNum) return toast('Valid amount enter karein');
     if (!accVal || accVal === '__NEW__') return toast('Account select karein');
     if (activeTxType === 'transfer' && (!toAccVal || toAccVal === '__NEW__')) return toast('To Account select karein');
+    if (activeTxType === 'transfer' && accVal === toAccVal) return toast('From aur To Account alag select karein');
 
     const dateVal = $('txDate').value || toISODate(new Date());
     const tx = {
@@ -2523,7 +2661,6 @@
     if (!file) return;
     try {
       state = mergeData(state, JSON.parse(await file.text()));
-      state.transactions = normalizeTransfers(state.transactions, state.deletedIds);
       cleanUnusedItems();
       if (state.prefs?.theme) applyTheme(state.prefs.theme);
       if (state.prefs?.appPin) localStorage.setItem(LS_PIN, state.prefs.appPin);
